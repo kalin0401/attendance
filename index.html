@@ -1,0 +1,1330 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>학급 출결 캘린더</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#203047;font:14px 'Malgun Gothic',sans-serif}main{max-width:1440px;margin:auto;padding:28px}h1{margin:0 0 8px;font-size:27px}p{color:#64748b;line-height:1.6}.layout{display:grid;grid-template-columns:290px 1fr;gap:20px}.panel{background:white;border:1px solid #dce4ed;border-radius:14px;padding:20px}label{display:block;font-weight:bold;margin:14px 0 6px}input,select,button{font:inherit;border:1px solid #cbd5e1;border-radius:7px;padding:10px}input,select{width:100%;background:white;color:inherit}button{cursor:pointer;background:white;color:inherit}button:hover{background:#e9eff7}.primary{background:#254e88;color:white;border:0;width:100%;margin-top:16px}.primary:hover{background:#173b6d}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}.toolbar h2{margin:0 8px;font-size:22px}.spacer{flex:1}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid #e2e8f0;border-top:1px solid #e2e8f0}.weekday,.day{border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0}.weekday{text-align:center;padding:12px;background:#f8fafc;font-weight:bold}.day{min-height:112px;padding:7px;overflow-wrap:anywhere}.day.out{background:#f8fafc;color:#a0a9b8}.day.today{box-shadow:inset 0 0 0 2px #527ec0}.sun{color:#c04848}.sat{color:#3269ac}.num{display:inline-block;margin:0 0 6px;cursor:pointer;border:0;padding:3px 5px;background:transparent}.event{display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:5px 6px;margin:3px 0;font-size:12px;line-height:1.4}.period{background:#fce7ef;color:#9d2855}.trip{background:#dcecff;color:#20538d}.legend{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.legend span{padding:5px 9px;border-radius:5px}.records{margin-top:20px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid #e2e8f0}th{color:#64748b;font-size:12px}td button{padding:5px 8px;margin:2px}.small{font-size:12px}.scroll{overflow:auto}.stats{display:flex;gap:16px;margin:0 0 14px;color:#52647b}.hidden{display:none}@media(max-width:800px){main{padding:12px}.layout{grid-template-columns:1fr}.day{min-height:85px;padding:3px}.event{font-size:10px;padding:4px 2px}.panel{padding:12px}}@media print{body{background:white}main{padding:0}.editor,.records,.toolbar button,.legend,.notice{display:none!important}.layout{display:block}.panel{border:0;padding:0}.day{min-height:90px}.event{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}}
+ .tabs{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}.tabs .active{background:#254e88;color:white}.school{background:#d9f4e5;color:#17633d}.ill{background:#fff0ce;color:#805500}.unauth{background:#fce0df;color:#a52b24}.dailychecked{background:#fff1e9}.delegate{color:#64748b}.login{max-width:420px;margin:12vh auto}.dailycontrols{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dailycontrols input{width:auto}.tag{display:inline-block;padding:5px;margin:2px;border-radius:5px}.dailycheck{width:auto;transform:scale(1.25)} @media print{.tabs,.dailycontrols,#lockBtn{display:none!important}} .delegate-card{border-bottom:1px solid #e2e8f0;padding:4px 0 10px}.delegate-controls{display:flex;gap:5px;margin:6px 0}.delegate-controls input{min-width:0;flex:1;width:0;padding:7px}.delegate-controls button{padding:7px}.delegate-tags{display:flex;flex-wrap:wrap;gap:5px}.delegate-chip{font-size:12px;background:#e8f0fb;color:#254e88;border-radius:6px;padding:3px 5px;display:inline-flex;align-items:center;gap:3px}.delegate-chip button{padding:0 4px;border:0;background:transparent;color:#254e88;font-weight:bold}.mobileRow{display:flex;justify-content:space-between;gap:12px;padding:14px 8px;border-bottom:1px solid #e2e8f0}.mobileRow span{font-size:13px;text-align:right}.mobileAbsent{background:#fff1e9}#qrDialog{width:min(94vw,580px);border:1px solid #dce4ed;border-radius:14px;padding:20px;color:#203047}#qrDialog::backdrop{background:#172b4580}#qrCanvas{display:block;margin:12px auto;max-width:100%;height:auto;image-rendering:pixelated}#qrCodeText{font: bold 22px monospace;letter-spacing:2px;text-align:center;user-select:all}@media print{#qrDialog,#dailyQR{display:none!important}}</style></head><body><section id="login" class="panel login"><h2>교사 관리자 로그인</h2><p id="loginHint"></p><form id="loginForm"><label>관리자 아이디</label><input id="adminId" required autocomplete="username"><label>비밀번호</label><input id="adminPw" type="password" required minlength="8" autocomplete="current-password"><button class="primary">로그인 / 최초 설정</button></form><p class="small">개인 PC용 화면 잠금이며 서버 인증이나 데이터 암호화는 아닙니다.</p></section><main id="app" class="hidden"><h1>학급 출결 캘린더</h1><p class="notice">생리결석 및 교외체험학습 일정을 한눈에 관리합니다. 입력 정보는 이 브라우저에만 저장됩니다.</p><div class="tabs"><button id="tabCalendar" class="active">월별 달력</button><button id="tabDaily">일자별 출결</button><button id="tabAll">전체 출결 사항</button><button id="tabSummary">학생별 누적</button><div class="spacer"></div><button id="lockBtn">로그아웃</button></div><div class="layout"><aside class="panel editor"><h2 id="formTitle">일정 등록</h2><form id="form"><label for="name">학생 이름 / 학번</label><select id="name" required></select><button type="button" id="manageRoster" style="width:100%;margin-top:7px">학생 명단 관리</button><div id="rosterBox" class="hidden"><label for="excelRoster">엑셀 명단 가져오기 (.xlsx)</label><button type="button" id="downloadRosterTemplate" style="width:100%;margin:6px 0">엑셀 명단 양식 다운로드 (.xlsx)</button><input id="excelRoster" type="file" accept=".xlsx"><p class="small">첫 번째 시트의 학번, 이름 열을 읽습니다. 가져온 명단을 확인한 뒤 명단 저장을 누르세요.</p><label for="rosterText">한 줄에 학생 한 명 (학번 이름)</label><textarea id="rosterText" rows="8" style="width:100%;font:inherit;padding:8px" placeholder="30101 김○○"></textarea><button type="button" id="saveRoster">명단 저장</button><p class="small">기존 출결 기록은 명단에서 제외해도 보존됩니다.</p><h3>위탁생 지정 및 등교일 관리</h3><p class="small">위탁생은 지정한 등교일에만 일자별 출결 명단에 나타납니다. 날짜를 여러 개 추가할 수 있습니다.</p><div style="background:#eef4fc;border-radius:8px;padding:10px;margin:8px 0"><strong>위탁생 공통 등교일 일괄 추가</strong><p class="small" id="bulkCount"></p><div class="delegate-controls"><input id="bulkDate" type="date" aria-label="공통 등교일"><button type="button" id="bulkAddDate">날짜 담기</button></div><div id="bulkDates" class="delegate-tags"></div><button type="button" id="bulkApply" class="primary">위탁생 전체에 적용</button><p class="small">기존 개별 등교일은 유지하고 선택한 날짜만 추가합니다. 적용 후 학생별 추가·삭제가 가능합니다.</p></div><div id="delegateList"></div></div><label for="type">결석 유형</label><select id="type"><optgroup label="인정출결"><option value="period">생리결석</option><option value="trip">체험학습(인정결)</option><option value="school">학교장인정결석</option></optgroup><optgroup label="기타 출결"><option value="ill">질병</option><option value="unauth">미인정</option></optgroup></select><div id="periodBox"><label for="periodKind">출결 형태</label><select id="periodKind"><option value="full">전일 결석</option><option value="late">지각</option><option value="early">조퇴</option><option value="out">결과</option></select><label id="hoursLabel" for="hours">사용 시간 (시간)</label><input id="hours" type="number" min="0.5" max="8" step="0.5" value="8"><p class="small" id="periodInfo"></p></div><label for="start">시작일</label><input id="start" type="date" required><label for="end">종료일</label><input id="end" type="date" required><label><input id="weekdays" type="checkbox" checked style="width:auto"> 토·일요일 제외</label><div id="docs" class="hidden"><label>체험학습 서류</label><label><input type="checkbox" id="application" style="width:auto"> 신청서 제출</label><label><input type="checkbox" id="report" style="width:auto"> 보고서 제출</label></div><label for="memo">비고 (선택)</label><input id="memo" maxlength="100" placeholder="신청서 확인 등"><button class="primary" type="submit" id="save">일정 등록</button><button type="button" id="cancel" class="hidden" style="width:100%;margin-top:8px">수정 취소</button></form><hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0"><button id="backup" style="width:100%">자료 백업 (JSON)</button><button id="restore" style="width:100%;margin-top:8px">백업 불러오기</button><input id="file" type="file" accept=".json" hidden><p class="small">민감한 학생 정보이므로 개인 교사용 기기에서만 사용하세요. 공용 PC 및 공개 웹사이트 사용은 권장하지 않습니다. 백업 파일도 안전하게 관리하세요.</p></aside><section class="panel"><div id="calendarPane"><div class="toolbar"><button id="prev" aria-label="이전 달">◀</button><h2 id="month"></h2><button id="next" aria-label="다음 달">▶</button><button id="todayBtn">오늘</button><div class="spacer"></div><button id="print">인쇄 / PDF</button></div><div class="legend"><span class="period">생리결석</span><span class="trip">체험학습(인정결)</span><span class="school">학교장인정</span><span class="ill">질병</span><span class="unauth">미인정</span></div><div class="stats" id="stats"></div><div id="cal" class="calendar"></div><p class="small notice">날짜를 누르면 등록 날짜가 설정됩니다. 일정 이름을 누르면 수정할 수 있습니다. 공휴일은 자동 제외하지 않습니다.</p></div><section id="dailyPane" class="hidden"><h2>일자별 출결</h2><div class="dailycontrols"><button id="dayPrev">◀</button><input type="date" id="dailyDate"><button id="dayNext">▶</button><button id="dayToday">오늘</button><button id="clearChecks">이 날짜 체크 초기화</button><button id="dailyQR">휴대폰 확인용 QR</button></div><p id="dailyStats"></p><p class="small">미등교 체크는 출결 유형 확정과 별개입니다. 위탁생은 별도 표시하며 일반 출석 확인 인원에서 제외합니다.</p><div class="scroll"><table><thead><tr><th>학번 / 이름</th><th>구분</th><th>미등교</th><th>기등록 출결</th><th>등록</th></tr></thead><tbody id="dailyRows"></tbody></table></div></section><section class="records hidden" id="allPane"><h2>등록 내역 <small style="font-size:12px;color:#64748b">전체 기간</small></h2><input id="search" placeholder="학생 이름 / 학번 검색"><div class="scroll"><table><thead><tr><th>학생</th><th>유형</th><th>기간</th><th>비고</th><th>서류 제출</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table></div></section><section class="records hidden" id="summaryPane"><h2>학생별 누적 출결</h2><p class="small">전체 등록 기간 기준 · 생리 관련 출결은 사용한 달마다 1일로 집계 (8시간 한도, 초과 경고) · 체험학습 중복 날짜 제외 · 공휴일 자동 제외 없음</p><div class="scroll"><table><thead><tr><th>학생</th><th>생리 사용 월수 (일)</th><th>생리 사용 시간 / 월별 현황</th><th>체험학습</th><th>학교장인정</th><th>질병</th><th>미인정</th><th>신청서 미제출</th><th>보고서 미제출</th></tr></thead><tbody id="summary"></tbody></table></div></section></section></div></main><section id="mobileView" class="panel hidden" style="max-width:560px;margin:16px auto"><h2>일자별 출결 · 읽기 전용</h2><p class="small">PC에서 생성한 시점의 자료입니다. 수정하거나 저장하지 않습니다.</p><form id="mobileForm"><label for="mobileCode">PC 화면의 확인 코드</label><input id="mobileCode" autocomplete="off" autocapitalize="none" required maxlength="12"><button class="primary">출결 확인</button></form><p id="mobileError" role="alert"></p><div id="mobileContent" class="hidden"><h3 id="mobileDate"></h3><p id="mobileStats"></p><div id="mobileList"></div><button id="mobileClose" class="primary">확인 화면 닫기</button></div></section><dialog id="qrDialog"><h2>휴대폰 확인용 QR</h2><p class="small">선택 날짜의 번호, 사전 출결 등록 여부, 미등교 체크, 위탁 여부만 암호화합니다. 이름·학번 전체·구체적인 사유·메모는 포함하지 않습니다.</p><label for="qrBase">배포된 V9 사이트 주소 (HTTPS)</label><input id="qrBase" type="url" placeholder="https://.../attendance/"><button id="qrGenerate" class="primary">QR 생성</button><p id="qrStatus" role="status"></p><canvas id="qrCanvas" class="hidden" aria-label="휴대폰으로 스캔할 QR 코드"></canvas><div id="qrSecret" class="hidden"><p style="text-align:center;margin-bottom:4px">휴대폰에 입력할 확인 코드</p><div id="qrCodeText"></div><p class="small">생성 후 2시간 동안 확인 가능. 화면을 다른 사람에게 공유하지 마세요.</p></div><button id="qrClose" style="width:100%">닫기</button></dialog><script>
+const QRLocal=(()=>{const mods={},cache={};
+mods['./QR8bitByte']=function(module,exports,require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+mods['./QRBitBuffer']=function(module,exports,require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+mods['./QRErrorCorrectLevel']=function(module,exports,require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+mods['./QRMaskPattern']=function(module,exports,require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+mods['./QRMath']=function(module,exports,require){
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+mods['./QRMode']=function(module,exports,require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+mods['./QRPolynomial']=function(module,exports,require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+mods['./QRRSBlock']=function(module,exports,require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+mods['./QRUtil']=function(module,exports,require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+mods['./index']=function(module,exports,require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+function require(n){if(!cache[n]){const m={exports:{}};cache[n]=m;mods[n](m,m.exports,require)}return cache[n].exports}return require('./index')})();
+
+const qrEncode=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const qrDecode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function qrKey(code,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const qrEl=id=>document.getElementById(id);
+const mobileMode=location.hash.startsWith('#daily=');
+if(mobileMode){
+ qrEl('login').classList.add('hidden');qrEl('app').classList.add('hidden');qrEl('mobileView').classList.remove('hidden');
+ const token=location.hash.slice(7);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ qrEl('mobileForm').onsubmit=async e=>{e.preventDefault();const err=qrEl('mobileError');err.textContent='';try{
+ const b=qrDecode(token);if(b.length<45||b.length>4000)throw Error();const key=await qrKey(qrEl('mobileCode').value.trim().toLowerCase(),b.slice(0,16));const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28));const x=JSON.parse(new TextDecoder().decode(plain));if(x.v!==1||!Array.isArray(x.r)||!Number.isFinite(x.e)||!x.r.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=7))throw Error();if(Date.now()>x.e){err.textContent='QR 유효 시간이 지났습니다. PC에서 새로 생성하세요.';return}
+ qrEl('mobileCode').value='';qrEl('mobileForm').classList.add('hidden');qrEl('mobileContent').classList.remove('hidden');qrEl('mobileDate').textContent=x.d+' · '+new Date(x.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' 기준';qrEl('mobileStats').textContent='등교 대상 '+x.r.length+'명 · 사전 등록 '+x.r.filter(r=>r[1]&1).length+'명 · 미등교 체크 '+x.r.filter(r=>r[1]&2).length+'명';
+ const list=qrEl('mobileList');list.replaceChildren();for(const [n,f] of x.r){const row=document.createElement('div');row.className='mobileRow'+(f&2?' mobileAbsent':'');const name=document.createElement('strong');name.textContent=n+'번'+(f&4?' (위탁)':'');const stat=document.createElement('span');stat.textContent=[f&1?'사전 출결 등록':'',f&2?'미등교 체크':''].filter(Boolean).join(' · ')||'등록 없음';row.append(name,stat);list.append(row)}
+ const lock=()=>{list.replaceChildren();qrEl('mobileDate').textContent='';qrEl('mobileStats').textContent='';qrEl('mobileContent').classList.add('hidden');err.textContent='확인 화면을 닫았습니다. 다시 보려면 QR을 스캔하세요.';qrEl('mobileForm').classList.add('hidden')};qrEl('mobileClose').onclick=lock;setTimeout(lock,Math.max(0,x.e-Date.now()));
+ }catch(e){err.textContent='확인 코드가 다르거나 QR 자료가 손상되었습니다.'}};
+}
+
+if(!mobileMode){
+const $=id=>document.getElementById(id), key='attendance-calendar-v1', names={period:'생리결석',trip:'체험학습(인정결)',school:'학교장인정',ill:'질병',unauth:'미인정'};let data=[],editing=null;try{data=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(data))data=[]}catch(e){alert('저장 자료를 읽지 못했습니다.')}let roster=[];try{roster=JSON.parse(localStorage.getItem(key+"-roster")||"[]");if(!Array.isArray(roster))roster=[]}catch(e){};function allNames(){return [...new Set([...roster,...data.map(r=>r.name)])].sort((a,b)=>a.localeCompare(b,"ko",{numeric:true}))}function fillNames(){let sel=$("name"),old=sel.value;sel.replaceChildren();let opt=node("option","학생 선택");opt.value="";sel.append(opt);for(let n of allNames()){let o=node("option",n);o.value=n;sel.append(o)}sel.value=old}function saveRoster(list){try{localStorage.setItem(key+"-roster",JSON.stringify(list));roster=list;return true}catch(e){alert("명단 저장 실패");return false}}const kinds={full:'결석',late:'지각',early:'조퇴',out:'결과'};
+function docVisibility(){let t=$('type').value,p=t==='period';$('docs').classList.toggle('hidden',t!=='trip');$('periodBox').classList.toggle('hidden',t==='trip');$('hoursLabel').classList.toggle('hidden',!p);$('hours').classList.toggle('hidden',!p);$('periodInfo').classList.toggle('hidden',!p);$('hours').disabled=!p||$('periodKind').value==='full';if($('periodKind').value==='full')$('hours').value=8;periodInfo()}function recordLabel(r){return names[r.type]+(r.type==='period'?' · '+periodLabel(r):r.type==='trip'?'':' · '+(kinds[r.periodKind]||'결석'))} function periodMonths(rs){let days=new Map();for(let r of rs.filter(r=>r.type==='period')){for(let d=new Date(r.start+'T00:00:00');iso(d)<=r.end;d.setDate(d.getDate()+1)){if(!onDay(r,d))continue;let k=iso(d),h=Number(r.hours??8);days.set(k,(days.get(k)||0)+h);}}let months=new Map();for(let [d,h] of days){let k=d.slice(0,7);months.set(k,(months.get(k)||0)+h)}return months}
+function periodInfo(){if($('type').value!=='period')return;let n=$('name').value,m=$('start').value.slice(0,7),h=periodMonths(data.filter(r=>r.name===n&&r.id!==editing)).get(m)||0; $('periodInfo').textContent=m+' 기존 사용 '+h+'시간 / 8시간 · 남은 '+Math.max(0,8-h)+'시간';}
+function periodLabel(r){return (kinds[r.periodKind]||'결석')+' '+(r.hours??8)+'시간'}const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=iso(new Date());let view=new Date();view.setDate(1);function persist(next){try{localStorage.setItem(key,JSON.stringify(next));data=next;return true}catch(e){alert('저장 실패: 브라우저 저장 공간을 확인하세요.');return false}}function node(tag,txt,cls){let x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x}function button(txt,fn,cls){let b=node('button',txt,cls);b.type='button';b.onclick=fn;return b}function onDay(r,d){let s=iso(d);return r.start<=s&&s<=r.end&&(!r.weekdays||![0,6].includes(d.getDay()))}function render(){let y=view.getFullYear(),m=view.getMonth();$('month').textContent=`${y}년 ${m+1}월`;let c=$('cal');c.replaceChildren();['일','월','화','수','목','금','토'].forEach((x,i)=>c.append(node('div',x,'weekday '+(i===0?'sun':i===6?'sat':''))));let first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),offset=first.getDay(),total=Math.ceil((offset+n)/7)*7,counts={period:0,trip:0,school:0,ill:0,unauth:0};for(let i=0;i<total;i++){let d=new Date(y,m,i-offset+1),s=iso(d),inside=d.getMonth()===m,box=node('div',undefined,'day'+(!inside?' out':'')+(s===today?' today':''));box.append(button(d.getDate(),()=>{$('start').value=s;$('end').value=s;periodInfo();$('name').focus()},'num '+(d.getDay()===0?'sun':d.getDay()===6?'sat':'')));data.filter(r=>onDay(r,d)).sort((a,b)=>a.name.localeCompare(b.name,'ko')).forEach(r=>{let b=button(r.name+' · '+recordLabel(r),()=>edit(r.id),'event '+r.type);b.title=names[r.type]+' '+r.start+' ~ '+r.end;box.append(b);if(inside)counts[r.type]++});c.append(box)}let mk=iso(first).slice(0,7), pm=allNames().map(n=>periodMonths(data.filter(r=>r.name===n)).get(mk)||0);$('stats').textContent=`이번 달 생리 사용 ${pm.filter(h=>h>0).length} 인일 (${pm.reduce((a,b)=>a+b,0)}시간) · 체험학습 ${counts.trip} 인일`;renderRows();renderSummary();if($("dailyDate").value)renderDaily()}function renderRows(){let body=$('rows');body.replaceChildren();let q=$('search').value.trim().toLowerCase();let list=data.filter(r=>r.name.toLowerCase().includes(q)).sort((a,b)=>b.start.localeCompare(a.start)||a.name.localeCompare(b.name,'ko'));for(let r of list){let tr=node('tr');[r.name,recordLabel(r),r.start===r.end?r.start:r.start+' ~ '+r.end,r.memo||''].forEach(t=>tr.append(node('td',t)));let docs=node('td');if(r.type==='trip'){for(let [k,label] of [['application','신청서'],['report','보고서']]){let l=node('label',undefined,'small');l.style.margin='4px 0';let cb=node('input');cb.type='checkbox';cb.style.width='auto';cb.checked=!!r[k];cb.onchange=()=>{if(persist(data.map(x=>x.id===r.id?{...x,[k]:cb.checked}:x))){if(editing===r.id)$(k).checked=cb.checked;render()}else cb.checked=!cb.checked};l.append(cb,document.createTextNode(' '+label));docs.append(l)}}else docs.textContent='—';tr.append(docs);let a=node('td');a.append(button('수정',()=>edit(r.id)),button('삭제',()=>{if(confirm('이 일정을 삭제할까요?')&&persist(data.filter(x=>x.id!==r.id))){if(editing===r.id)reset();render()}}));tr.append(a);body.append(tr)}if(!list.length){let tr=node('tr'),td=node('td','등록 내역이 없습니다.');td.colSpan=6;tr.append(td);body.append(tr)}}function renderSummary(){let body=$("summary");body.replaceChildren();for(let n of allNames()){let rs=data.filter(r=>r.name===n),sets={period:new Set(),trip:new Set(),school:new Set(),ill:new Set(),unauth:new Set()};for(let r of rs){for(let d=new Date(r.start+"T00:00:00");iso(d)<=r.end;d.setDate(d.getDate()+1)){if(onDay(r,d))sets[r.type].add(iso(d))}}let trips=rs.filter(r=>r.type==="trip"),tr=node("tr");[n,periodMonths(rs).size+"일",[...periodMonths(rs)].sort().map(([m,h])=>m+": "+h+"/8시간"+(h>8?" ⚠ 초과":"")).join(" / ")||"—",sets.trip.size+"일",...["school","ill","unauth"].map(t=>[...new Set(rs.filter(r=>r.type===t).map(r=>r.periodKind||"full"))].map(k=>{let dates=new Set();for(let r of rs.filter(r=>r.type===t&&(r.periodKind||"full")===k))for(let d=new Date(r.start+"T00:00:00");iso(d)<=r.end;d.setDate(d.getDate()+1))if(onDay(r,d))dates.add(iso(d));return kinds[k]+" "+dates.size+"일"}).join(" / ")||"—"),trips.filter(r=>!r.application).length+"건",trips.filter(r=>!r.report).length+"건"].forEach(v=>tr.append(node("td",v)));body.append(tr)}}function reset(){editing=null;$('form').reset();fillNames();docVisibility();$('start').value=$('end').value=today;periodInfo();$('formTitle').textContent='일정 등록';$('save').textContent='일정 등록';$('cancel').classList.add('hidden')}function edit(id){let r=data.find(x=>x.id===id);if(!r)return;editing=id;for(let k of ['name','type','start','end','memo'])$(k).value=r[k]||'';$('periodKind').value=r.periodKind||'full';$('hours').value=r.hours??8;$('weekdays').checked=r.weekdays;$('application').checked=!!r.application;$('report').checked=!!r.report;docVisibility();$('formTitle').textContent='일정 수정';$('save').textContent='수정 저장';$('cancel').classList.remove('hidden');$('name').focus()}$('form').onsubmit=e=>{e.preventDefault();let r={id:editing||((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random()),name:$('name').value.trim(),type:$('type').value,start:$('start').value,end:$('end').value,weekdays:$('weekdays').checked,memo:$('memo').value.trim(),application:$('type').value==='trip'&&$('application').checked,report:$('type').value==='trip'&&$('report').checked};if(r.type!=='trip')r.periodKind=$('periodKind').value;if(r.type==='period'){r.periodKind=$('periodKind').value;r.hours=r.periodKind==='full'?8:Number($('hours').value);if(r.start!==r.end||!Number.isFinite(r.hours)||r.hours<=0||r.hours>8){alert('생리 관련 출결은 날짜별로 0.5~8시간씩 등록하세요.');return}let month=r.start.slice(0,7),existing=periodMonths(data.filter(x=>x.name===r.name&&x.id!==r.id)).get(month)||0;if(existing+r.hours>8&&!confirm('월 8시간을 초과합니다. 그래도 기록할까요?'))return;}if(!r.name||r.start>r.end){alert('학생 이름 및 날짜 범위를 확인하세요.');return}if(data.some(x=>x.id!==r.id&&x.name===r.name&&x.start<=r.end&&r.start<=x.end)&&!confirm('같은 학생의 기간이 겹치는 일정이 있습니다. 등록할까요?'))return;if(persist([...data.filter(x=>x.id!==r.id),r])){let [y,m]=r.start.split('-').map(Number);view=new Date(y,m-1,1);reset();render()}};$('start').onchange=()=>{if($('end').value<$('start').value||!editing)$('end').value=$('start').value;periodInfo()};$('cancel').onclick=reset;$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};$('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};$('todayBtn').onclick=()=>{view=new Date();view.setDate(1);render()};$('print').onclick=()=>window.print();$('search').oninput=renderRows;$('backup').onclick=()=>{let a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:8,roster,records:data,delegates,delegateDates,checks},null,2)],{type:'application/json'}));a.download='출결백업-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('restore').onclick=()=>$('file').click();function normalizeBackup(raw){
+ const legacy=Array.isArray(raw), obj=legacy?{records:raw}:raw;
+ if(!obj||typeof obj!=='object'||!Array.isArray(obj.records))throw Error('출결 기록 배열을 찾을 수 없습니다.');
+ const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s+'T00:00:00'))&&iso(new Date(s+'T00:00:00'))===s;
+ let records=obj.records.map(r=>{if(!r||typeof r.id!=='string'||typeof r.name!=='string'||!r.name.trim()||!Object.hasOwn(names,r.type)||!validDate(r.start)||!validDate(r.end)||r.start>r.end||typeof r.weekdays!=='boolean'||typeof r.memo!=='string')throw Error('출결 기록 형식이 올바르지 않습니다.');let x={...r};if(x.type==='period'){x.periodKind=x.periodKind||'full';x.hours=x.hours??8;if(!Object.hasOwn(kinds,x.periodKind)||!Number.isFinite(Number(x.hours))||Number(x.hours)<=0||Number(x.hours)>8)throw Error('생리 출결 시간 형식 오류');x.hours=Number(x.hours)}else if(x.type!=='trip')x.periodKind=x.periodKind||'full';return x});
+ if(new Set(records.map(r=>r.id)).size!==records.length)throw Error('중복 기록 ID가 있습니다.');
+ let list=obj.roster===undefined?[...new Set([...roster,...records.map(r=>r.name)])]:obj.roster;
+ if(!Array.isArray(list)||!list.every(n=>typeof n==='string'&&n.trim()))throw Error('학생 명단 형식 오류');
+ let ds=obj.delegates??[], cs=obj.checks??{};
+ if(!Array.isArray(ds)||!ds.every(n=>typeof n==='string')||!cs||typeof cs!=='object'||Array.isArray(cs)||!Object.entries(cs).every(([d,v])=>validDate(d)&&Array.isArray(v)&&v.every(n=>typeof n==='string')))throw Error('위탁생 또는 미등교 체크 형식 오류');
+ return {records,roster:[...new Set(list)],delegates:[...new Set(ds)],checks:cs,delegateDates:cleanDelegateDates(obj.delegateDates)};
+}
+$('file').onchange=async()=>{try{let f=$('file').files[0];if(!f)return;let raw=JSON.parse(await f.text()),v=normalizeBackup(raw);if(!confirm('학생 '+v.roster.length+'명, 출결 '+v.records.length+'건을 복원할까요? 현재 자료를 교체합니다. 기존 자료가 필요하면 취소 후 먼저 백업하세요.'))return;if(persist(v.records)&&saveRoster(v.roster)){delegates=v.delegates;delegateDates=v.delegateDates;checks=v.checks;saveExtra();pendingBulk=[];$('rosterText').value=roster.join('\n');reset();render();renderDelegates();alert('복원 완료: 학생 '+roster.length+'명, 출결 '+data.length+'건. 관리자 로그인 정보는 유지됩니다.')}}catch(e){alert('백업 불러오기 실패: '+e.message)}finally{$('file').value=''}};$("type").onchange=docVisibility;$('periodKind').onchange=()=>{if($('periodKind').value!=='full')$('hours').value=1;docVisibility()};$('name').onchange=periodInfo;$('hours').oninput=periodInfo;$("manageRoster").onclick=()=>{$("rosterBox").classList.toggle("hidden");$("rosterText").value=roster.join("\n");renderDelegates()};$("saveRoster").onclick=()=>{let list=[...new Set($("rosterText").value.split(/\r?\n/).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean))];if(saveRoster(list)){fillNames();render();renderDelegates()}};
+async function readXlsx(file){
+ const buf=await file.arrayBuffer(), v=new DataView(buf), bytes=new Uint8Array(buf), dec=new TextDecoder();
+ let end=buf.byteLength-22;while(end>=Math.max(0,buf.byteLength-65557)&&v.getUint32(end,true)!==0x06054b50)end--;if(end<0||v.getUint32(end,true)!==0x06054b50)throw Error('올바른 xlsx 파일이 아닙니다.');
+ let pos=v.getUint32(end+16,true), entries=new Map();for(let i=0;i<v.getUint16(end+10,true);i++){if(v.getUint32(pos,true)!==0x02014b50)throw Error('엑셀 구조 오류');let len=v.getUint16(pos+28,true), extra=v.getUint16(pos+30,true), comment=v.getUint16(pos+32,true), name=dec.decode(bytes.slice(pos+46,pos+46+len));entries.set(name,{method:v.getUint16(pos+10,true),size:v.getUint32(pos+20,true),offset:v.getUint32(pos+42,true)});pos+=46+len+extra+comment;}
+ async function xml(name){let e=entries.get(name);if(!e)return null;let p=e.offset+30+v.getUint16(e.offset+26,true)+v.getUint16(e.offset+28,true), b=bytes.slice(p,p+e.size);if(e.method===8)b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(e.method!==0)throw Error('지원하지 않는 압축 방식');let d=new DOMParser().parseFromString(dec.decode(b),'application/xml');if(d.querySelector('parsererror'))throw Error('엑셀 XML 오류');return d;}
+ let wb=await xml('xl/workbook.xml'), rel=await xml('xl/_rels/workbook.xml.rels');let sheet=wb?.getElementsByTagNameNS('*','sheet')[0];if(!sheet||!rel)throw Error('시트를 찾을 수 없습니다.');let id=sheet.getAttribute('r:id')||sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');let target=[...rel.getElementsByTagNameNS('*','Relationship')].find(x=>x.getAttribute('Id')===id)?.getAttribute('Target');if(!target)throw Error('시트 경로 오류');let path=target.startsWith('/')?target.slice(1):'xl/'+target;let doc=await xml(path), shared=await xml('xl/sharedStrings.xml');let strings=shared?[...shared.getElementsByTagNameNS('*','si')].map(x=>[...x.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('')):[];
+ let rows=[...doc.getElementsByTagNameNS('*','row')].map(r=>{let a={};for(let c of r.getElementsByTagNameNS('*','c')){let col=c.getAttribute('r')?.match(/^[A-Z]+/)?.[0], t=c.getAttribute('t'), val=c.getElementsByTagNameNS('*','v')[0]?.textContent||'';if(t==='s')val=strings[Number(val)]||'';if(t==='inlineStr')val=[...c.getElementsByTagNameNS('*','t')].map(x=>x.textContent).join('');if(col)a[col]=val.trim();}return a;});
+ let idx=-1, nc, ic;for(let i=0;i<rows.length;i++){let cols=Object.keys(rows[i]);nc=cols.find(k=>['이름','성명','학생명','학생이름'].includes(rows[i][k].replace(/\s/g,'')));ic=cols.find(k=>['학번','학생번호'].includes(rows[i][k].replace(/\s/g,'')));if(nc&&ic){idx=i;break;}}if(idx<0)throw Error('학번과 이름(또는 성명) 열 제목을 확인하세요.');let list=[],seen=new Map();for(let r of rows.slice(idx+1)){let n=r[nc],i=r[ic];if(!n&&!i)continue;if(!n||!i||!/^\d+$/.test(i))throw Error('학번 또는 이름이 잘못된 행이 있습니다: '+(i||'')+' '+(n||''));if(seen.has(i)&&seen.get(i)!==n)throw Error('중복 학번: '+i);seen.set(i,n);list.push(i+' '+n);}if(!list.length)throw Error('학생 명단이 비어 있습니다.');return [...new Set(list)];}
+$('excelRoster').onchange=async()=>{try{let f=$('excelRoster').files[0];if(!f)return;if(f.size>10000000)throw Error('10MB 이하 파일을 사용하세요.');let list=await readXlsx(f);$('rosterText').value=list.join('\n');alert(list.length+'명 읽기 완료. 명단을 확인하고 명단 저장을 눌러 주세요.');}catch(e){alert('엑셀 읽기 실패: '+e.message);}finally{$('excelRoster').value='';}};
+$('downloadRosterTemplate').onclick=()=>{const bytes=Uint8Array.from(atob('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'),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='학생명단_양식.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+
+function loadExtra(k,f){try{return JSON.parse(localStorage.getItem(key+k))??f}catch{return f}}function cleanDelegateDates(v){let out=Object.create(null);if(v&&typeof v==='object'&&!Array.isArray(v))for(let [n,ds] of Object.entries(v)){if(Array.isArray(ds))out[n]=[...new Set(ds.filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(new Date(d+'T00:00:00'))&&iso(new Date(d+'T00:00:00'))===d))].sort()}return out}let delegates=loadExtra('-delegates',[]),checks=loadExtra('-checks',{}),delegateDates=cleanDelegateDates(loadExtra('-delegateDates',{}));if(!Array.isArray(delegates))delegates=[];if(!checks||typeof checks!=='object'||Array.isArray(checks))checks={};function saveExtra(){try{localStorage.setItem(key+'-delegates',JSON.stringify(delegates));localStorage.setItem(key+'-checks',JSON.stringify(checks));localStorage.setItem(key+'-delegateDates',JSON.stringify(delegateDates))}catch{alert('저장 실패')}}
+function renderDelegates(){renderBulk();let box=$('delegateList');box.replaceChildren();for(let n of [...new Set(roster)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}))){let wrap=node('div',undefined,'delegate-card'),l=node('label',undefined,'small'),c=node('input');c.type='checkbox';c.style.width='auto';c.checked=delegates.includes(n);c.onchange=()=>{delegates=delegates.filter(x=>x!==n);if(c.checked)delegates.push(n);saveExtra();renderDelegates();renderDaily()};l.append(c,document.createTextNode(' '+n));wrap.append(l);if(c.checked){let dates=delegateDates[n]||[],info=node('div',dates.length?'등교 예정일 '+dates.length+'일':'등교일 미지정 · 일자별 명단에서 제외','small');wrap.append(info);let picker=node('input');picker.type='date';picker.value=$('dailyDate').value||today;picker.setAttribute('aria-label',n+' 등교 예정일');let controls=node('div',undefined,'delegate-controls');controls.append(picker,button('추가',()=>{if(!picker.value)return;delegateDates[n]=[...new Set([...dates,picker.value])].sort();saveExtra();renderDelegates();renderDaily()}));wrap.append(controls);let tags=node('div',undefined,'delegate-tags');for(let date of dates){let chip=node('span',date+' ','delegate-chip');let del=button('×',()=>{delegateDates[n]=dates.filter(x=>x!==date);saveExtra();renderDelegates();renderDaily()});del.setAttribute('aria-label',date+' 등교일 삭제');chip.append(del);tags.append(chip)}wrap.append(tags)}box.append(wrap)}}
+let pendingBulk=[];
+function renderBulk(){let count=roster.filter(n=>delegates.includes(n)).length;$('bulkCount').textContent='현재 지정된 위탁생 '+count+'명';$('bulkApply').disabled=!count||!pendingBulk.length;let box=$('bulkDates');box.replaceChildren();for(let d of pendingBulk){let chip=node('span',d+' ','delegate-chip');chip.append(button('×',()=>{pendingBulk=pendingBulk.filter(x=>x!==d);renderBulk()}));box.append(chip)}}
+$('bulkDate').value=today;
+$('bulkAddDate').onclick=()=>{let d=$('bulkDate').value;if(!d)return;pendingBulk=[...new Set([...pendingBulk,d])].sort();renderBulk()};
+$('bulkApply').onclick=()=>{let targets=roster.filter(n=>delegates.includes(n));if(!targets.length||!pendingBulk.length)return;if(!confirm(targets.length+'명의 위탁생에게 '+pendingBulk.length+'개 등교일을 추가할까요? 기존 날짜는 유지됩니다.'))return;for(let n of targets)delegateDates[n]=[...new Set([...(delegateDates[n]||[]),...pendingBulk])].sort();saveExtra();pendingBulk=[];renderDelegates();renderDaily()};
+function renderDaily(){let date=$('dailyDate').value;if(!date)return;let d=new Date(date+'T00:00:00'),body=$('dailyRows');body.replaceChildren();let list=[...new Set(roster)].filter(n=>!delegates.includes(n)||(delegateDates[n]||[]).includes(date)).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})),marked=Array.isArray(checks[date])?checks[date]:[];for(let n of list){let tr=node('tr'),delegated=delegates.includes(n);if(marked.includes(n))tr.className='dailychecked';tr.append(node('td',n),node('td',delegated?'위탁생':'일반',delegated?'delegate':''));let cell=node('td'),c=node('input');c.type='checkbox';c.className='dailycheck';c.checked=marked.includes(n);c.setAttribute('aria-label',n+' 미등교');c.onchange=()=>{checks[date]=marked.filter(x=>x!==n);if(c.checked)checks[date].push(n);saveExtra();renderDaily()};cell.append(c);tr.append(cell);let records=node('td');for(let r of data.filter(r=>r.name===n&&onDay(r,d)))records.append(button(recordLabel(r),()=>edit(r.id),'tag '+r.type));if(!records.childNodes.length)records.textContent='—';tr.append(records);let action=node('td');action.append(button('입력',()=>{reset();$('name').value=n;$('start').value=$('end').value=date;periodInfo();$('name').focus()}));tr.append(action);body.append(tr)}let ordinary=list.filter(n=>!delegates.includes(n));$('dailyStats').textContent=`등교 확인 대상 ${list.length}명 (일반 ${ordinary.length}명 · 위탁 등교 ${list.length-ordinary.length}명) · 미등교 체크 ${list.filter(n=>marked.includes(n)).length}명 · 기등록 출결 ${list.filter(n=>data.some(r=>r.name===n&&onDay(r,d))).length}명`;if(!list.length){let tr=node('tr'),td=node('td',roster.length?'이 날짜의 등교 확인 대상이 없습니다.':'학생 명단을 먼저 등록하세요.');td.colSpan=5;tr.append(td);body.append(tr)}}
+$('dailyDate').value=today;$('dailyDate').onchange=renderDaily;function moveDay(n){let d=new Date($('dailyDate').value+'T00:00:00');d.setDate(d.getDate()+n);$('dailyDate').value=iso(d);renderDaily()}$('dayPrev').onclick=()=>moveDay(-1);$('dayNext').onclick=()=>moveDay(1);$('dayToday').onclick=()=>{$('dailyDate').value=today;renderDaily()};$('clearChecks').onclick=()=>{if(confirm('이 날짜의 미등교 체크만 초기화할까요?')){delete checks[$('dailyDate').value];saveExtra();renderDaily()}};
+for(let [tab,pane] of [['Calendar','calendarPane'],['Daily','dailyPane'],['All','allPane'],['Summary','summaryPane']])$('tab'+tab).onclick=()=>{for(let [t,p] of [['Calendar','calendarPane'],['Daily','dailyPane'],['All','allPane'],['Summary','summaryPane']]){$(p).classList.toggle('hidden',p!==pane);$('tab'+t).classList.toggle('active',t===tab)}render()};
+const authKey=key+'-admin';function loginHint(){$('loginHint').textContent=localStorage.getItem(authKey)?'등록한 관리자 아이디와 비밀번호를 입력하세요.':'최초 실행: 사용할 관리자 아이디와 8자 이상 비밀번호를 설정하세요.'}async function hashPassword(p,s){let k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);let b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(s),iterations:210000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}$('loginForm').onsubmit=async e=>{e.preventDefault();try{let id=$('adminId').value.trim(),pw=$('adminPw').value;if(!id)return;let a=loadExtra('-admin',null);if(!a){let salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');a={id,salt,hash:await hashPassword(pw,salt)};localStorage.setItem(authKey,JSON.stringify(a))}else if(a.id!==id||a.hash!==await hashPassword(pw,a.salt)){alert('아이디 또는 비밀번호가 다릅니다.');return}$('adminPw').value='';$('login').classList.add('hidden');$('app').classList.remove('hidden');reset();render()}catch(e){alert('로그인 실패: '+e.message)}};$('lockBtn').onclick=()=>{$('app').classList.add('hidden');$('login').classList.remove('hidden');loginHint()};loginHint();
+
+function clearQR(){qrEl('qrCanvas').classList.add('hidden');qrEl('qrSecret').classList.add('hidden');qrEl('qrCodeText').textContent='';qrEl('qrStatus').textContent='';const c=qrEl('qrCanvas');c.width=c.height=1;}
+qrEl('dailyQR').onclick=()=>{clearQR();qrEl('qrBase').value=location.protocol==='https:'?location.origin+location.pathname:'https://kalin0401.github.io/attendance/';qrEl('qrDialog').showModal()};
+qrEl('qrClose').onclick=()=>qrEl('qrDialog').close();qrEl('qrDialog').addEventListener('close',clearQR);
+qrEl('qrGenerate').onclick=async()=>{clearQR();const status=qrEl('qrStatus'),btn=qrEl('qrGenerate');btn.disabled=true;try{
+ const url=new URL(qrEl('qrBase').value.trim());if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('배포된 HTTPS 주소만 입력하세요.');
+ const date=$('dailyDate').value;if(!date)throw Error('날짜를 선택하세요.');const d=new Date(date+'T00:00:00');const list=[...new Set(roster)].filter(n=>!delegates.includes(n)||(delegateDates[n]||[]).includes(date)).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));if(!list.length)throw Error('등교 대상 학생이 없습니다.');
+ const marked=Array.isArray(checks[date])?checks[date]:[];const rows=list.map(n=>{const m=n.match(/^\s*(\d+)(?:\s|$)/);if(!m)throw Error('명단에 숫자 학번을 입력하세요.');return [m[1].slice(-2), (data.some(r=>r.name===n&&onDay(r,d))?1:0)|(marked.includes(n)?2:0)|(delegates.includes(n)?4:0)]});if(new Set(rows.map(r=>r[0])).size!==rows.length)throw Error('학생 번호가 중복됩니다. 명단의 학번을 확인하세요.');
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),code=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');const now=Date.now();const key=await qrKey(code,salt);const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({v:1,d:date,t:now,e:now+7200000,r:rows}))));const payload=new Uint8Array(28+enc.length);payload.set(salt);payload.set(iv,16);payload.set(enc,28);url.hash='daily='+qrEncode(payload);
+ const qr=new QRLocal(-1,0);qr.addData(url.href);qr.make();const n=qr.getModuleCount(),scale=Math.max(3,Math.floor(500/(n+8))),c=qrEl('qrCanvas');c.width=c.height=(n+8)*scale;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);if(!qrEl('qrDialog').open)return;c.classList.remove('hidden');qrEl('qrCodeText').textContent=code;qrEl('qrSecret').classList.remove('hidden');status.textContent=date+' · '+rows.length+'명 · 스마트폰 기본 카메라로 스캔하세요.';
+ }catch(e){status.textContent='QR 생성 실패: '+e.message}finally{btn.disabled=false}};
+
+}
+</script></body></html>
